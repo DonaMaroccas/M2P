@@ -193,6 +193,11 @@ function navigateTo(screen) {
         renderBathgroomList();
     } else if (screen === 'faq') {
         document.getElementById('faq-screen').classList.add('active');
+    } else if (screen === 'chat') {
+        document.getElementById('chat-screen').classList.add('active');
+        if (typeof ChatAI !== 'undefined' && ChatAI.history.length === 0) {
+            ChatAI.init();
+        }
     }
 }
 

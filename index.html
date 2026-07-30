@@ -120,6 +120,10 @@
                 <span class="nav-icon">❓</span>
                 <span class="nav-label">Dúvidas</span>
             </button>
+            <button class="nav-btn" data-screen="chat">
+                <span class="nav-icon">💬</span>
+                <span class="nav-label">Assistente</span>
+            </button>
         </nav>
 
         <!-- Screen: Deliveries List -->
@@ -653,6 +657,21 @@
             </div>
         </div>
 
+        <!-- Screen: AI Chat -->
+        <div id="chat-screen" class="screen">
+            <header class="app-header">
+                <h1>💬 Mr Nesbitt</h1>
+                <button class="icon-btn" onclick="if (confirm('Limpar historico do chat?')) ChatAI.clearHistory()">🗑️</button>
+            </header>
+            <div id="chat-messages" class="chat-messages">
+                <!-- Chat messages rendered here -->
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" class="input-field" placeholder="Digite sua mensagem...">
+                <button class="btn btn-primary" onclick="sendChatMessage()">Enviar</button>
+            </div>
+        </div>
+
         <!-- Modal: Formulário Banho e Tosa -->
         <div id="bathgroom-modal" class="modal hidden" style="z-index: 1001;">
             <div class="modal-content" style="max-width: 500px; max-height: 90vh; overflow-y: auto;">
@@ -882,5 +901,6 @@
 
     <script src="config.js"></script>
     <script src="app.js"></script>
+    <script src="chat.js"></script>
 </body>
 </html>
