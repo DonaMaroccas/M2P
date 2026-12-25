@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><meta name="theme-color" content="#32184e">
     <title>Delivery Pets</title>
-    <link rel="stylesheet" href="styles.css?v=painel1">
-    <link rel="stylesheet" href="catalogo.css">
+    <link rel="stylesheet" href="styles.css?v=m2p2">
+    <link rel="stylesheet" href="catalogo.css?v=m2p2">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -18,9 +19,9 @@
                 <button class="icon-btn" aria-label="Abrir clientes salvos" title="Clientes salvos" onclick="showClientsModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.4-4 2.6-6 6.5-6s6.1 2 6.5 6M17 5.5a3.5 3.5 0 0 1 0 6.8M18 14c2.3.7 3.5 2.6 3.7 5"/></svg></button>
 
             </header>
-            
+
             <div class="board">
-<div class="tools"><h2>Hoje</h2><button type="button" class="mini" id="theme" onclick="theme(!document.documentElement.classList.contains('light'))"></button></div>
+<div class="tools"><h2>Hoje</h2><button type="button" class="mini" id="install" hidden>Instalar</button><button type="button" class="mini" id="theme" onclick="theme(!document.documentElement.classList.contains('light'))"></button></div>
 <div id="metrics"></div>
 <details id="closing"><summary>Fechamento de caixa</summary>
 <label>Data do fechamento <input type="date" id="cash-day" class="input-field"></label>
@@ -32,7 +33,7 @@
                     <span class="home-card-title">Reposição</span>
                     <span class="home-card-desc">Criar lista de reposição</span>
                 </button>
-                
+
                 <button type="button" class="home-card" onclick="navigateTo('deliveries')">
                     <span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="m24 5 17 9v20l-17 9-17-9V14l17-9Z"/><path d="m7 14 17 10 17-10M24 24v19M15 10l17 10"/></svg></span>
                     <span class="home-card-title">Pedidos</span>
@@ -44,6 +45,11 @@
                     <span class="home-card-desc">Agendar banho e tosa</span>
                 </button>
              </div>
+            <details class="board archives"><summary>Backup deste dispositivo</summary>
+            <p id="backup-note">Inclui pedidos, clientes, agendamentos e listas. O catálogo compartilhado fica no Netlify.</p>
+            <div class="tools"><button class="mini" id="backup-now">Exportar dados</button>
+            <button class="mini" id="backup-last">Baixar cópia automática</button>
+            <label class="mini">Importar backup<input hidden type="file" accept=".json" id="restore-data"></label></div></details>
         </div>
 
         <!-- Clients Modal -->
@@ -55,8 +61,8 @@
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
-                        <input type="text" id="client-filter" class="input-field" 
-                               placeholder="Buscar cliente..." 
+                        <input type="text" id="client-filter" class="input-field"
+                               placeholder="Buscar cliente..."
                                oninput="filterClients(this.value)">
                     </div>
                     <div id="clients-list" class="clients-list">
@@ -129,8 +135,15 @@
                 <button class="icon-btn" onclick="reportBug()">🚫</button>
                 <button class="icon-btn" onclick="showNewDeliveryForm()">➕</button>
             </header>
-            
-            <div class="date-tools"><label for="due-filter">Data de entrega</label>
+
+            <details class="board archives" id="market-box">
+<summary>Colar pedido do Mercado 2 Pets</summary>
+<label for="market-text">Mensagem do pedido</label>
+<textarea id="market-text" class="input-field" rows="6" placeholder="Cole aqui a mensagem completa do WhatsApp…" maxlength="30000"></textarea>
+<p id="market-error" role="alert"></p>
+<button type="button" class="btn btn-primary" onclick="importMarketOrder()">Preencher e revisar</button>
+</details>
+<div class="date-tools"><label for="due-filter">Data de entrega</label>
             <input class="input-field" type="date" id="due-filter" onchange="renderDeliveries()">
             <div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-secondary" onclick="document.getElementById('due-filter').value=day();renderDeliveries()">Hoje</button><button class="btn btn-secondary" onclick="document.getElementById('due-filter').value=day(1);renderDeliveries()">Amanhã</button><button class="btn btn-secondary" onclick="document.getElementById('due-filter').value='';renderDeliveries()">Todas</button></div></div>
             <div id="deliveries-list" class="deliveries-container">
@@ -154,13 +167,25 @@
             </header>
 
             <form id="delivery-form" class="form" onsubmit="saveDelivery(event)">
+<section id="market-review" class="form-section" hidden>
+<h2 class="section-title">Revisar pedido importado</h2>
+<p id="market-info"></p>
+<details><summary>Conferir mensagem original</summary><pre id="market-original"></pre></details>
+<div class="market-money">
+<label>Subtotal (R$)<input class="input-field" id="market-base" inputmode="decimal" oninput="refreshMarketTotal()"></label>
+<label>Frete (R$)<input class="input-field" id="market-fee" placeholder="A confirmar" inputmode="decimal" oninput="refreshMarketTotal()"></label>
+</div>
+<button type="button" class="mini" onclick="el('market-fee').value='0,00';refreshMarketTotal()">Frete grátis</button>
+<strong id="market-sum"></strong>
+<div id="market-todo" aria-live="polite"></div>
+</section>
                 <!-- Client Data Section -->
                 <section class="form-section">
                     <h2 class="section-title">👤 Dados do Cliente</h2>
-                    
+
                     <div class="form-group">
                         <label for="client-search">Buscar Cliente</label>
-                        <input type="text" id="client-search" class="input-field" 
+                        <input type="text" id="client-search" class="input-field"
                                placeholder="Digite para buscar..."
                                oninput="searchClients(this.value)"
                                onfocus="showClientDropdown()"
@@ -175,7 +200,7 @@
 
                     <div class="form-group">
                         <label for="client-phone">Telefone *</label>
-                        <input type="tel" id="client-phone" class="input-field" 
+                        <input type="tel" id="client-phone" class="input-field"
                                placeholder="(00)00000-0000" required
                                oninput="formatPhone(this)"
                                maxlength="15">
@@ -249,9 +274,9 @@
                         <label for="total-value">Valor Total *</label>
                         <div class="input-prefix">
                             <span class="prefix">R$</span>
-                            <input type="text" id="total-value" class="input-field" 
+                            <input type="text" id="total-value" class="input-field"
                                    placeholder="0,00" required
-                                   oninput="formatCurrency(this)"
+                                   inputmode="numeric" oninput="formatCurrency(this)"
                                    onblur="validateChange()">
                         </div>
                     </div>
@@ -259,7 +284,7 @@
                     <div class="form-group">
                         <label for="payment-method">Forma de Pagamento</label>
                         <select id="payment-method" class="input-field" onchange="togglePaymentOptions()">
-                            <option value="PIX">PIX</option>
+                            <option value="" hidden>Selecione…</option><option value="PIX" selected>PIX</option>
                             <option value="Dinheiro">Dinheiro</option>
                             <option value="Cartão">Cartão</option>
                         </select>
@@ -270,22 +295,27 @@
                         <label for="already-paid">Pagar na entrega</label>
                     </div>
 
-                    <div id="change-options" class="hidden">
+                    <label id="market-payment" hidden>Quando pagar
+<select class="input-field" id="market-when" onchange="el('already-paid').checked=this.value==='delivery';togglePaymentOptions()">
+<option value="">Selecione…</option><option value="paid">Já pago</option><option value="delivery">Pagar na entrega</option></select></label>
+<div id="change-options" class="hidden">
                         <div class="form-group checkbox-group">
                             <input type="checkbox" id="needs-change" onchange="toggleChangeField()">
                             <label for="needs-change">Precisa de troco</label>
                         </div>
 
                         <div id="change-value-group" class="form-group hidden">
-                            <label for="change-value">Valor do Troco *</label>
+                            <label for="change-value">Cliente vai pagar com *</label>
                             <div class="input-prefix">
                                 <span class="prefix">R$</span>
-                                <input type="text" id="change-value" class="input-field" 
+                                <input type="text" id="change-value" class="input-field"
                                        placeholder="0,00"
-                                       oninput="formatCurrency(this)"
+                                       inputmode="numeric" oninput="formatCurrency(this)"
                                        onblur="validateChange()">
                             </div>
-                            <span id="change-error" class="error-message hidden">O troco deve ser maior que o valor total</span>
+                            <div class="cash-options"><button type="button" onclick="chooseCash(10)">R$ 10</button><button type="button" onclick="chooseCash(20)">R$ 20</button><button type="button" onclick="chooseCash(50)">R$ 50</button><button type="button" onclick="chooseCash(100)">R$ 100</button><button type="button" onclick="chooseCash(200)">R$ 200</button></div>
+                            <output id="cash-result" aria-live="polite"></output><div id="bills"></div>
+                            <span id="change-error" role="alert" class="error-message hidden"></span>
                         </div>
                     </div>
                 </section>
@@ -296,7 +326,7 @@
 
                     <div class="form-group">
                         <label for="delivery-time">Horário</label>
-                        <input type="text" id="delivery-time" class="input-field" 
+                        <input type="text" id="delivery-time" class="input-field"
                                placeholder="00:00"
                                oninput="formatTime(this); updateMessagePreview()"
                                maxlength="5">
@@ -333,15 +363,16 @@
 
         <!-- Screen: Replenishment -->
         <div id="replenishment-screen" class="screen">
-            <header class="app-header">
-                <h1>Reposição</h1>
-                <div style="display: flex; gap: 10px;">
-                    <button class="icon-btn" onclick="recoverLastReplenishmentList()" title="Recuperar última lista">👁️</button>
-                    <button class="icon-btn" onclick="reportBug()">🚫</button>
+            <header class="app-header replenishment-header">
+                <h1>Reposi&#231;&#227;o</h1>
+                <div class="replenishment-header-actions">
+                    <button type="button" class="admin-catalog-btn" id="manage-products">🔒 Administrar catálogo</button>
+                    <button class="icon-btn" onclick="recoverLastReplenishmentList()" title="Recuperar &#250;ltima lista" aria-label="Recuperar &#250;ltima lista">&#8634;</button>
+                    <button class="icon-btn" onclick="reportBug()" title="Reportar erro" aria-label="Reportar erro">!</button>
                 </div>
             </header>
 
-            <form id="replenishment-form" class="form">
+            <form onsubmit="return false" id="replenishment-form" class="form">
                 <section class="form-section">
                     <div class="form-group">
                         <label for="store-select">Selecione a Loja</label>
@@ -357,8 +388,14 @@
                     </div>
                 </section>
 
-                <section id="m2p" class="form-section"><h2>Catálogo</h2><button type="button" id="manage-products" class="btn btn-secondary">🔒 Administrar catálogo</button><input id="find-product" class="input-field" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><p id="catalog-state" role="status"></p><div id="public-products" class="products"></div></section>
-                <!-- Product Categories -->
+                <section class="form-section replenishment-mode-section">
+                    <div class="replenishment-tabs" role="tablist" aria-label="Modo da reposi&#231;&#227;o">
+                        <button type="button" class="replenishment-tab active" id="manual-mode-tab" role="tab" aria-selected="true" aria-controls="manual-replenishment-mode" onclick="setReplenishmentMode('manual')">Escrever lista</button>
+                        <button type="button" class="replenishment-tab" id="catalog-mode-tab" role="tab" aria-selected="false" aria-controls="catalog-replenishment-mode" onclick="setReplenishmentMode('catalog')">Selecionar produtos</button>
+                    </div>
+                    <p class="mode-description" id="replenishment-mode-description">Escreva os itens do jeito que preferir, um por linha.</p>
+                </section>
+                <div id="manual-replenishment-mode">
                 <section class="form-section">
                     <!-- Ração Cachorro -->
                     <div class="category-group">
@@ -367,7 +404,7 @@
                             <span class="category-icon">🐶</span>
                             <span class="category-label">Ração Cachorro</span>
                         </div>
-                        <textarea id="racaoCachorro" class="input-field textarea category-content hidden" 
+                        <textarea id="racaoCachorro" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -378,7 +415,7 @@
                             <span class="category-icon">🐱</span>
                             <span class="category-label">Ração Gato</span>
                         </div>
-                        <textarea id="racaoGato" class="input-field textarea category-content hidden" 
+                        <textarea id="racaoGato" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -389,7 +426,7 @@
                             <span class="category-icon">🕳️</span>
                             <span class="category-label">Areia</span>
                         </div>
-                        <textarea id="areia" class="input-field textarea category-content hidden" 
+                        <textarea id="areia" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -400,7 +437,7 @@
                             <span class="category-icon">🦜</span>
                             <span class="category-label">Passarinho</span>
                         </div>
-                        <textarea id="passarinho" class="input-field textarea category-content hidden" 
+                        <textarea id="passarinho" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -411,7 +448,7 @@
                             <span class="category-icon">📦</span>
                             <span class="category-label">Avulsa</span>
                         </div>
-                        <textarea id="avulsa" class="input-field textarea category-content hidden" 
+                        <textarea id="avulsa" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -422,7 +459,7 @@
                             <span class="category-icon">🥩</span>
                             <span class="category-label">Sachê</span>
                         </div>
-                        <textarea id="sache" class="input-field textarea category-content hidden" 
+                        <textarea id="sache" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -433,7 +470,7 @@
                             <span class="category-icon">💊</span>
                             <span class="category-label">Remédio</span>
                         </div>
-                        <textarea id="remedio" class="input-field textarea category-content hidden" 
+                        <textarea id="remedio" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -444,7 +481,7 @@
                             <span class="category-icon">🧼</span>
                             <span class="category-label">Shampoo</span>
                         </div>
-                        <textarea id="shampoo" class="input-field textarea category-content hidden" 
+                        <textarea id="shampoo" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -455,7 +492,7 @@
                             <span class="category-icon">📌</span>
                             <span class="category-label">Canaletado</span>
                         </div>
-                        <textarea id="canaletado" class="input-field textarea category-content hidden" 
+                        <textarea id="canaletado" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -466,7 +503,7 @@
                             <span class="category-icon">📚</span>
                             <span class="category-label">Prateleira</span>
                         </div>
-                        <textarea id="prateleira" class="input-field textarea category-content hidden" 
+                        <textarea id="prateleira" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
 
@@ -480,14 +517,14 @@
                         <div id="sacoFechado-content" class="category-content hidden">
                             <div class="form-group">
                                 <label>15kg</label>
-                                <textarea id="saco15kg" class="input-field textarea" 
+                                <textarea id="saco15kg" class="input-field textarea"
                                           placeholder="Itens de 15kg..."
                                           rows="2"
                                           oninput="updateReplenishmentMessage()"></textarea>
                             </div>
                             <div class="form-group">
                                 <label>10kg</label>
-                                <textarea id="saco10kg" class="input-field textarea" 
+                                <textarea id="saco10kg" class="input-field textarea"
                                           placeholder="Itens de 10kg..."
                                           rows="2"
                                           oninput="updateReplenishmentMessage()"></textarea>
@@ -502,14 +539,32 @@
                             <span class="category-icon">🧹</span>
                             <span class="category-label">Produtos para Loja</span>
                         </div>
-                        <textarea id="produtosLoja" class="input-field textarea category-content hidden" 
+                        <textarea id="produtosLoja" class="input-field textarea category-content hidden"
                                   rows="3" placeholder="Itens..." oninput="updateReplenishmentMessage()"></textarea>
                     </div>
+                </section>
+                </div>
+
+                <section id="catalog-replenishment-mode" class="form-section catalog-mode hidden" role="tabpanel" aria-labelledby="catalog-mode-tab">
+                    <div class="catalog-animal-filters" role="group" aria-label="Filtrar produtos por animal">
+                        <button type="button" class="catalog-animal-filter active" data-animal-filter="all" aria-pressed="true" onclick="setCatalogAnimalFilter('all')">Todos</button>
+                        <button type="button" class="catalog-animal-filter" data-animal-filter="cachorro" aria-pressed="false" onclick="setCatalogAnimalFilter('cachorro')">Cachorro</button>
+                        <button type="button" class="catalog-animal-filter" data-animal-filter="gato" aria-pressed="false" onclick="setCatalogAnimalFilter('gato')">Gato</button>
+                    </div>
+                    <div class="catalog-search-wrap">
+                        <label for="catalog-product-search">Buscar no cat&#225;logo</label>
+                        <input id="catalog-product-search" class="input-field" type="search" placeholder="Nome ou categoria" oninput="renderCatalogProducts()">
+                    </div>
+                    <label class="tools"><input type="checkbox" id="only-stars" onchange="renderCatalogProducts()"> ★ Somente favoritos</label>
+                    <p id="catalog-state" role="status"></p><div id="catalog-products-list" class="catalog-products-list"></div>
+                    <p id="catalog-empty" class="catalog-empty hidden">Nenhum produto cadastrado. Use Administrar cat&#225;logo para adicionar.</p>
                 </section>
 
                 <!-- Message Preview -->
                 <section class="form-section">
                     <h2 class="section-title">👁️ Preview da Mensagem</h2>
+                    <div class="tools"><button type="button" class="mini" onclick="archiveList()">Salvar lista</button><button type="button" class="mini" onclick="repeatList()">Repetir última</button></div>
+                    <details class="archives"><summary>Histórico desta loja</summary><div id="past"></div></details>
                     <div id="replenishment-preview" class="message-preview">
                         Selecione uma loja e adicione itens...
                     </div>
@@ -526,6 +581,7 @@
                 </div>
             </form>
         </div>
+
 
         <!-- Screen: Banho e Tosa -->
         <div id="bathgroom-screen" class="screen">
@@ -683,11 +739,11 @@
                     <form id="bathgroom-form" class="form">
                         <section class="form-section">
                             <h2 class="section-title">👤 Dados do Cliente</h2>
-                            
+
                             <div class="form-group">
                                 <label for="bt-cliente-search">🔎 Buscar Cliente Cadastrado</label>
                                 <div style="position: relative;">
-                                    <input type="text" id="bt-cliente-search" class="input-field" 
+                                    <input type="text" id="bt-cliente-search" class="input-field"
                                            placeholder="Digite para buscar um cliente..."
                                            oninput="searchBTClient(this.value)"
                                            autocomplete="off">
@@ -699,7 +755,7 @@
 
                             <div class="form-group">
                                 <label for="bt-cliente">✏️ Nome do Novo Cliente</label>
-                                <input type="text" id="bt-cliente" class="input-field" 
+                                <input type="text" id="bt-cliente" class="input-field"
                                        placeholder="Ou escreva para iniciar novo cadastro..."
                                        oninput="onBTNewClientInput(this.value)"
                                        autocomplete="off">
@@ -707,7 +763,7 @@
 
                             <div class="form-group">
                                 <label for="bt-telefone">Telefone *</label>
-                                <input type="tel" id="bt-telefone" class="input-field" 
+                                <input type="tel" id="bt-telefone" class="input-field"
                                        placeholder="(00)00000-0000"
                                        oninput="formatBTPhone(this)">
                             </div>
@@ -720,7 +776,7 @@
 
                         <section class="form-section">
                             <h2 class="section-title">🐶🐱 Dados do Pet</h2>
-                            
+
                             <div class="form-group">
                                 <label for="bt-pet-nome">Nome do Pet *</label>
                                 <input type="text" id="bt-pet-nome" class="input-field" required>
@@ -743,7 +799,7 @@
 
                         <section class="form-section">
                             <h2 class="section-title">✂️ Serviço</h2>
-                            
+
                             <div class="form-group">
                                 <label for="bt-servico">Serviço</label>
                                 <input type="text" id="bt-servico" class="input-field" placeholder="Serviço a ser realizado">
@@ -774,12 +830,12 @@
 
                         <section class="form-section">
                             <h2 class="section-title">💰 Valores</h2>
-                            
+
                             <div class="form-group">
                                 <label for="bt-valor">Valor</label>
                                 <div class="input-prefix">
                                     <span class="prefix">R$</span>
-                                    <input type="text" id="bt-valor" class="input-field" 
+                                    <input type="text" id="bt-valor" class="input-field"
                                            placeholder="0,00"
                                            oninput="formatBTCurrency(this)">
                                 </div>
@@ -792,7 +848,7 @@
 
                             <div class="form-group">
                                 <label for="bt-horario">Horário</label>
-                                <input type="text" id="bt-horario" class="input-field" 
+                                <input type="text" id="bt-horario" class="input-field"
                                        placeholder="00:00"
                                        oninput="formatBTTime(this)"
                                        maxlength="5">
@@ -801,7 +857,7 @@
 
                         <section class="form-section">
                             <h2 class="section-title">📝 Observações</h2>
-                            
+
                             <div class="form-group">
                                 <label for="bt-observacoes">Observações</label>
                                 <textarea id="bt-observacoes" class="input-field textarea" rows="3"
@@ -900,9 +956,14 @@
     </div>
 
     <script src="config.js"></script>
-    <script src="app.js?v=painel1"></script>
-    <script src="painel.js"></script>
-    <script defer src="catalogo.js"></script>
+    <script src="app.js?v=m2p2"></script>
+    <script src="painel.js?v=m2p2"></script>
+    <script src="pedidos.js?v=m2p2"></script>
+    <script src="importar.js?v=m2p2"></script>
+    <script src="reposicao.js?v=m2p2"></script>
+    <dialog id="zoom"><button type="button" class="mini" onclick="el('zoom').close()">Fechar</button><img alt=""></dialog>
+    <script defer src="backup.js?v=m2p2"></script>
+    <script defer src="catalogo.js?v=m2p2"></script>
     <script src="chat.js"></script>
 </body>
 </html>

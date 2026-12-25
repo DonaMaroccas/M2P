@@ -15,6 +15,7 @@
  <form id="catalog-create">
  <label>Produto<input class="input-field" name="product" required maxlength="100"></label>
  <label>Categoria<select name="category" class="input-field"></select></label>
+ <label>Animal<select name="animal" class="input-field"><option value="">Automático</option><option value="cachorro">Cachorro</option><option value="gato">Gato</option><option value="outro">Outro</option></select></label>
  <label>Foto<input name="photo" type="file" accept="image/*" class="input-field"></label>
  <label><input type="checkbox" name="clearPhoto"> Remover foto atual</label>
  <button class="btn btn-primary">Salvar produto</button><button type="reset">Limpar</button>
@@ -81,18 +82,9 @@
  }
  form.onsubmit=event=>{
    event.preventDefault();
-   run(async()=>write({action:'save',id:editId,name:form.elements.product.value,category:form.elements.category.value,clear:form.elements.clearPhoto.checked,image:await compress(form.elements.photo.files[0])}));
+   run(async()=>write({action:'save',id:editId,name:form.elements.product.value,category:form.elements.category.value,animal:form.elements.animal.value,clear:form.elements.clearPhoto.checked,image:await compress(form.elements.photo.files[0])}));
  };
- function add(p){
-   const area=$(p.category);
-   const group=p.category.startsWith('saco')?'sacoFechado':p.category;
-   if(!$(group+'Ativo').classList.contains('active')){
-     if(group==='sacoFechado')toggleSacoFechado();else toggleCategory(group);
-   }
-   area.value=[area.value.trim(),p.name].filter(Boolean).join('\n');
-   updateReplenishmentMessage();showToast('Produto adicionado à lista.','success');
- }
- function card(p,admin){
+ function card(p){
    const box=document.createElement('article');
    if(p.photo){
      const img=new Image();img.loading='lazy';img.alt='';img.src=api+'?foto='+encodeURIComponent(p.photo);box.append(img);
@@ -102,30 +94,35 @@
    function button(label,click){
      const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=click;box.append(b);
    }
-   if(admin){
-     button('Editar',()=>{form.reset();editId=p.id;form.elements.product.value=p.name;form.elements.category.value=p.category;dialog.scrollTop=0;form.elements.product.focus()});
+
+     button('Editar',()=>{form.reset();editId=p.id;form.elements.product.value=p.name;form.elements.category.value=p.category;form.elements.animal.value=p.animal||'';dialog.scrollTop=0;form.elements.product.focus()});
      button('Excluir',()=>{if(confirm('Excluir '+p.name+'?'))run(()=>write({action:'delete',id:p.id}))});
-   }else button('+ Adicionar à lista',()=>add(p));
+
    return box;
  }
- function list(){
-   const q=$('find-product').value.toLowerCase().trim();
-   const matches=items.filter(p=>(p.name+' '+groups[p.category]).toLowerCase().includes(q));
-   $('public-products').replaceChildren(...matches.map(p=>card(p,false)));
-   $('catalog-state').textContent=matches.length?'':items.length?'Nenhum resultado.':'Nenhum produto cadastrado.';
- }
  function render(data){
-   items=data.items;version=data.version;list();
-   if(!editor.hidden)$('admin-products').replaceChildren(...items.map(p=>card(p,true)));
+   const firstLoad=!version && !replenishmentCatalog.length;
+   items=data.items;version=data.version;
+   replenishmentCatalog=items.map(p=>{
+     const sack=['saco10kg','saco15kg'].includes(p.category);
+     const category=sack?'sacoFechado':p.category;
+     return {...p,category,weight:sack?p.category.slice(4):'',animal:p.animal||inferredCatalogAnimal(category),
+       image:p.photo?api+'?foto='+encodeURIComponent(p.photo):''};
+   });
+   if(firstLoad && replenishmentCatalog.length)expandedCatalogCategories.add(replenishmentCatalog[0].category);
+   $('catalog-state').textContent='';
+   renderCatalogProducts();
+   updateReplenishmentMessage(false);
+   if(!editor.hidden)$('admin-products').replaceChildren(...items.map(card));
  }
  async function refresh(){
    const before=version;
    try{
      const data=await request();
-     if(version===before)render(data);
+     if(version===before && (data.version!==before || !editor.hidden || $('catalog-state').textContent || !items.length))render(data);
    }catch(e){$('catalog-state').textContent=e.message;if(dialog.open)throw e}
  }
- $('find-product').oninput=list;
+
  const visible=()=>!document.hidden && !dialog.open && $('replenishment-screen').classList.contains('active');
  function check(){if(visible()&&!busy)refresh().catch(()=>{})}
  new MutationObserver(check).observe($('replenishment-screen'),{attributes:true,attributeFilter:['class']});

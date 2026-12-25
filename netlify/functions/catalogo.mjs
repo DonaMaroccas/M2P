@@ -55,7 +55,8 @@ export async function handle(req,store,user,password){
       newPhoto=photo=randomUUID();
       await store.set('foto/'+photo,new Uint8Array(bytes));
     }
-    const item={id:old?.id||randomUUID(),name,category:body.category,photo};
+    const animal=['cachorro','gato','outro'].includes(body.animal)?body.animal:'';
+    const item={id:old?.id||randomUUID(),name,category:body.category,photo,animal};
     if(old)items[index]=item;
     else items.push(item);
   }else return error('Ação inválida.',400);
