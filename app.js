@@ -23,21 +23,9 @@ function loadData() {
     
     const savedDeliveries = localStorage.getItem('deliveryPets_deliveries');
     const savedClients = localStorage.getItem('deliveryPets_clients');
-    const lastDate = localStorage.getItem('deliveryPets_lastDate');
-
-    // Check if it's a new day and clear deliveries
-    const today = new Date().toDateString();
-    if (lastDate !== today) {
-        // New day - clear deliveries but keep clients
-        deliveries = [];
-        localStorage.setItem('deliveryPets_deliveries', JSON.stringify(deliveries));
-        localStorage.setItem('deliveryPets_lastDate', today);
-        console.log('Novo dia detectado. Lista de pedidos foi zerada.');
-    } else {
-        // Same day - load existing deliveries
-        if (savedDeliveries) {
-            deliveries = JSON.parse(savedDeliveries);
-        }
+    deliveries = JSON.parse(savedDeliveries || '[]');
+    for(const order of deliveries){
+        order.due ||= day(order.entregarAmanha ? 1 : 0, new Date(order.data || Date.now()));
     }
 
     if (savedClients) {
@@ -160,6 +148,8 @@ function recoverLastReplenishmentList() {
 // ========================================
 
 function navigateTo(screen) {
+    window.scrollTo(0,0);
+    if(screen==="home")dashboard();
     const navBtns = document.querySelectorAll('.nav-btn');
     const fab = document.querySelector('.fab');
     
@@ -360,7 +350,7 @@ function editDelivery(deliveryId) {
     
     // Fill schedule fields
     document.getElementById('delivery-time').value = delivery.horario || '';
-    document.getElementById('deliver-tomorrow').checked = delivery.entregarAmanha || false;
+    document.getElementById('deliver-tomorrow').checked = isTomorrow(delivery);
     
     // Fill notes
     document.getElementById('notes').value = delivery.observacoes || '';
@@ -933,7 +923,11 @@ function saveDelivery(event) {
     }
     
     // Create delivery object
+    const previous=deliveries.find(d=>d.id===currentDeliveryId);
+    const due=previous && isTomorrow(previous)===deliverTomorrow ? previous.due : day(deliverTomorrow?1:0);
+    el('due-filter').value=due;
     const delivery = {
+        due, status:previous?.status||'Pendente', completed:previous?.completed||null,
         id: currentDeliveryId || generateId(),
         clienteId: selectedClientId,
         nome: name,
@@ -1054,11 +1048,13 @@ function copySummaryMessage() {
 }
 
 function renderDeliveries() {
+    dashboard();
+    const filter=el("due-filter").value;
     const container = document.getElementById('deliveries-list');
     const emptyState = document.getElementById('empty-state');
     
     // Sort by date (most recent first)
-    const sortedDeliveries = [...deliveries].sort((a, b) => 
+    const sortedDeliveries = deliveries.filter(d=>!filter||d.due===filter).sort((a, b) =>
         new Date(b.data) - new Date(a.data)
     );
     
@@ -1088,8 +1084,8 @@ function renderDeliveries() {
     });
     
     container.innerHTML = sortedDeliveries.map(delivery => {
-        let schedule = delivery.horario || '';
-        if (delivery.entregarAmanha) {
+        let schedule = [delivery.due.split('-').reverse().join('/'),delivery.horario].filter(Boolean).join(' • ');
+        if (isTomorrow(delivery)) {
             schedule += schedule ? ' - ' : '';
             schedule += 'Amanhã';
         }
@@ -1109,6 +1105,7 @@ function renderDeliveries() {
                 <div class="card-time">
                     ⏰ ${schedule || 'Sem horário'}
                 </div>
+                ${stageField(delivery)}
                 <div class="card-actions" onclick="event.stopPropagation()">
                     <button class="card-action-btn edit" onclick="editDelivery('${delivery.id}')">
                         ✏️ Editar
@@ -1239,7 +1236,7 @@ let message = '';
     
     if (delivery.horario) {
         let schedule = delivery.horario;
-        if (delivery.entregarAmanha) {
+        if (isTomorrow(delivery)) {
             schedule += ' - Amanhã';
         }
         message += `\n⏰ Horário: ${schedule}\n`;
@@ -1346,7 +1343,7 @@ function copyDeliveryMessage(deliveryId) {
     
     if (delivery.horario) {
         let schedule = delivery.horario;
-        if (delivery.entregarAmanha) {
+        if (isTomorrow(delivery)) {
             schedule += ' - Amanhã';
         }
         message += `\n⏰ Horário: ${schedule}\n`;
@@ -1418,7 +1415,7 @@ function shareDeliveryWhatsApp(deliveryId) {
     
     if (delivery.horario) {
         let schedule = delivery.horario;
-        if (delivery.entregarAmanha) {
+        if (isTomorrow(delivery)) {
             schedule += ' - Amanhã';
         }
         message += `\n⏰ Horário: ${schedule}\n`;
